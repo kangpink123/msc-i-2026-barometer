@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juri Adab - MSC I 2026</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Nunito+Sans:wght@400;600;800&display=swap">
+<style>
+:root{--pg:linear-gradient(180deg,#E9EDE1,#DCE3D2);--hd:linear-gradient(120deg,#2B4A2C,#4A2F17);--card:rgba(255,255,255,.94);--ink:#3B2612;--muted:#6f6150;--line:#d9d3c4;--green:#2F6B3F;--red:#C4262E;--track:#e6e1d2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pg) fixed;color:var(--ink);font-family:"Nunito Sans",system-ui,sans-serif;line-height:1.4;min-height:100vh}
+header{background:var(--hd);color:#fff;padding:20px 16px 18px}
+header::after{content:'';display:block;height:10px;margin:18px -16px -18px;background:repeating-linear-gradient(135deg,#B89A5A 0 7px,#7d6232 7px 14px)}
+.wrap{max-width:640px;margin:0 auto}
+.site-nav{background:var(--card);border-bottom:1px solid var(--line)}
+.site-nav .wrap{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px}
+.site-nav a{color:var(--ink);font-weight:800;text-decoration:none;padding:7px 10px;border-radius:8px;font-size:.88rem}
+.site-nav a[aria-current="page"]{background:var(--green);color:#fff}
+.site-nav a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+h1{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:2rem;margin:0}
+.sub{margin:2px 0 0;color:#d9c48f;font-size:.9rem}
+main{padding:20px 16px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px}
+h2{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:1.05rem;margin:0 0 8px}
+label{display:block;font-size:.85rem;color:var(--muted);margin:8px 0 3px}
+input{width:100%;font:inherit;font-size:1rem;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:inherit;font-weight:800;border:0;border-radius:10px;padding:10px 14px;background:var(--track);color:var(--ink);cursor:pointer}
+.chip.on{background:var(--green);color:#fff}
+.score{text-align:center;padding:6px 0}
+.score b{display:block;font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:4rem;line-height:1}
+.score span{color:var(--muted);font-size:.9rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ind{font:inherit;font-weight:800;border:0;border-radius:12px;min-height:72px;padding:10px;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.ind{font-size:.9rem;text-align:center}.ind small{font-size:1.15rem}h3{font-size:.95rem;margin:14px 0 8px}
+.ind.pos{background:var(--green)}
+.ind.neg{background:var(--red)}
+.ind:disabled{opacity:.5}
+.btn{font:inherit;font-weight:800;border:0;border-radius:10px;padding:11px 16px;background:var(--green);color:#fff;cursor:pointer;margin-top:12px}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;font-size:.85rem;cursor:pointer;padding:0}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:616px;margin:0 auto;background:#2a2219;color:#fff;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+#toast[hidden]{display:none}
+#toast.err{background:var(--red)}
+#toast button{font:inherit;font-weight:800;background:#fff;color:#2a2219;border:0;border-radius:8px;padding:8px 12px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #C4262E;outline-offset:2px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Juri Adab</h1><p class="sub">MSC I 2026 · Madaf Super Camp I 2026</p></div></header>
+<nav class="site-nav" aria-label="Navigasi utama"><div class="wrap"><a href="index.html">Barometer</a><a href="lomba.html">Penilaian Lomba</a><a href="juri.html" aria-current="page">Juri Adab</a><a href="piagam.html">Piagam</a></div></nav>
+<main><div class="wrap">
+<div id="setup" class="card" hidden><h2>Masuk sebagai juri</h2>
+<label for="pin">Kode juri</label><input id="pin" type="password" autocomplete="off">
+<label for="nama">Nama juri</label><input id="nama" type="text" autocomplete="off">
+<button class="btn" id="simpan">Simpan dan mulai</button></div>
+<div id="app" hidden>
+<div class="card"><h2>Pilih regu</h2><div class="chips" id="regu"></div></div>
+<div class="card score"><span id="rn"></span><b id="sk">-</b><span>poin adab saat ini</span></div>
+<div class="card"><h2>Jumlah orang</h2><p style="margin:0 0 8px;font-size:.85rem;color:var(--muted)">Hanya untuk indikator bertanda &quot;/ orang&quot;. Otomatis kembali ke 1 setelah dipakai.</p><div class="chips" id="jml"></div></div>
+<div class="card"><h2>Catat indikator</h2><div id="ind"></div></div>
+<p style="text-align:center"><span id="who" class="lbl" style="font-size:.85rem;color:var(--muted)"></span> <button class="link" id="ganti">Ganti juri atau kode</button></p>
+</div>
+<p id="msg" style="text-align:center;color:var(--red);font-weight:800"></p>
+</div></main>
+<div id="toast" hidden role="status"><span id="tt"></span><button id="tb">Batalkan</button></div>
+<script>
+(function(){
+// 1) Tempel URL aplikasi web Apps Script (berakhiran /exec) di bawah ini.
+var API='https://script.google.com/macros/s/AKfycbyziV3TVJ6DFFjAezqyslQtNc_4oKitWpCWJBr5LeGYiNYKHO1q2VPgzddcJ0JRU9Lk/exec';
+// 2) Ubah daftar indikator di bawah ini sesuai kebutuhan. p = poin (positif menambah, negatif mengurangi).
+var INDIKATOR=[
+{n:'Rajin membersihkan tapak kemah dan membuang sampah di TPU saat isoma',p:5},
+{n:'Menjaga kekompakan dengan mengumandangkan yel-yel',p:2},
+{n:'Datang sebelum jamaah dalam keadaan lengkap',p:5},
+{n:'Datang sebelum kegiatan dimulai',p:3},
+{n:'5S (senyum salam sapa sopan santun) kepada juri adab',p:1},
+{n:'Menjadi petugas dan aktif mengikuti kegiatan',p:5},
+{n:'Keluar sendirian dan tidak pakai yel-yel',p:-5},
+{n:'Tidak izin keluar kavling',p:-2},
+{n:'Membuang sampah sembarangan',p:-4},
+{n:'Membuat gaduh saat jam malam berlaku',p:-5},
+{n:'Terlambat berjamaah atau masbuk (per regu)',p:-3},
+{n:'Pembina masuk dan membantu saat bendera merah',p:-25},
+{n:'Tidak memakai ID card saat perlombaan',p:-3,o:1},
+{n:'Terlambat mengikuti kegiatan',p:-2},
+{n:'Tidak memakai atribut lengkap',p:-2,o:1},
+{n:'Berkata kotor dan tidak kompetitif',p:-4}];
+var S={pin:'',juri:'',regu:[],skor:{},cur:'',busy:false,last:null,tm:null,m:1};
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}}
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function sg(p){return(p>0?'+':'\u2212')+Math.abs(p)}
+function toast(t,err,undo){clearTimeout(S.tm);$('tt').textContent=t;$('toast').className=err?'err':'';$('tb').style.display=undo?'':'none';$('toast').hidden=false;S.tm=setTimeout(function(){$('toast').hidden=true},err?5000:8000)}
+function get(){return fetch(API+'?pin='+encodeURIComponent(S.pin)).then(function(r){return r.json()})}
+function post(o){o.pin=S.pin;o.juri=S.juri;return fetch(API,{method:'POST',body:JSON.stringify(o)}).then(function(r){return r.json()})}
+function render(){
+$('jml').innerHTML=[1,2,3,4,5,6,7,8,9,10].map(function(k){return'<button class="chip'+(k===S.m?' on':'')+'" data-m="'+k+'">'+k+'</button>'}).join('');
+$('regu').innerHTML=S.regu.map(function(r){return'<button class="chip'+(r===S.cur?' on':'')+'" data-r="'+esc(r)+'">'+esc(r)+'</button>'}).join('');
+$('rn').textContent=S.cur||'Pilih regu dulu';
+$('sk').textContent=S.cur&&S.skor[S.cur]!==undefined?S.skor[S.cur]:'-';
+function btn(x,i){return'<button class="ind '+(x.p>0?'pos':'neg')+'" data-i="'+i+'"'+(S.cur?'':' disabled')+'>'+esc(x.n)+'<small>'+sg(x.p)+(x.o?' / orang':'')+'</small></button>'}
+$('ind').innerHTML='<h3>Penambah poin</h3><div class="grid">'+INDIKATOR.map(function(x,i){return x.p>0?btn(x,i):''}).join('')+'</div><h3>Pengurang poin</h3><div class="grid">'+INDIKATOR.map(function(x,i){return x.p<0?btn(x,i):''}).join('')+'</div>';
+$('who').textContent='Juri: '+S.juri}
+function start(){
+$('setup').hidden=true;$('msg').textContent='';
+get().then(function(d){
+if(!d.ok){$('app').hidden=true;$('setup').hidden=false;$('msg').textContent='Kode juri salah atau belum benar.';return}
+S.regu=d.regu;S.skor=d.skor;if(S.regu.indexOf(S.cur)<0)S.cur='';$('app').hidden=false;render()})
+.catch(function(){$('msg').textContent='Tidak bisa terhubung. Periksa sinyal atau URL Apps Script.'})}
+function init(){
+if(API.indexOf('http')!==0){$('msg').textContent='URL Apps Script belum dipasang di file ini.';return}
+S.pin=ls('pin');S.juri=ls('juri');
+if(!S.pin||!S.juri){$('setup').hidden=false;return}
+start()}
+document.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;var d=t.dataset;
+if(d.r!==undefined){S.cur=d.r;render();return}
+if(d.m!==undefined){S.m=+d.m;render();return}
+if(d.i!==undefined&&!S.busy){var x=INDIKATOR[+d.i];var m=x.o?S.m:1,nm=x.n+(x.o?' ('+m+' orang)':''),pt=x.p*m;S.busy=true;document.querySelectorAll('.ind').forEach(function(b){b.disabled=true});
+post({aksi:'catat',regu:S.cur,indikator:nm,poin:pt}).then(function(r){
+if(!r.ok)throw new Error(r.error||'gagal');S.skor=r.skor;S.last={regu:S.cur,indikator:nm};if(x.o)S.m=1;
+toast(S.cur+': '+nm+' '+sg(pt)+' (sekarang '+S.skor[S.cur]+')',false,true)})
+.catch(function(){toast('Tidak ada konfirmasi. Skor dimuat ulang, cek dulu apakah sudah berubah sebelum menekan lagi.',true,false);get().then(function(d){if(d.ok){S.skor=d.skor;render()}}).catch(function(){})})
+.then(function(){S.busy=false;render()});return}
+if(t.id==='tb'&&S.last&&!S.busy){S.busy=true;var l=S.last;
+post({aksi:'batal',regu:l.regu,indikator:l.indikator}).then(function(r){if(!r.ok)throw new Error('x');S.skor=r.skor;S.last=null;toast('Dibatalkan: '+l.regu+' '+l.indikator,false,false)})
+.catch(function(){toast('Pembatalan gagal. Cek tab Adab_Log di Google Sheets.',true,false)})
+.then(function(){S.busy=false;render()});return}
+if(t.id==='simpan'){S.pin=$('pin').value.trim();S.juri=$('nama').value.trim();if(!S.pin||!S.juri){$('msg').textContent='Isi kode dan nama juri.';return}ls('pin',S.pin);ls('juri',S.juri);start();return}
+if(t.id==='ganti'){ls('pin','');ls('juri','');$('app').hidden=true;$('setup').hidden=false}});
+init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MSC I 2026 - Barometer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Nunito+Sans:wght@400;600;800&display=swap">
+<style>
+:root,:root[data-tema="hutan"]{--pg:radial-gradient(circle at 12% 8%,rgba(184,154,90,.30),transparent 42%),radial-gradient(circle at 92% 70%,rgba(47,107,63,.22),transparent 50%),linear-gradient(180deg,#E9EDE1,#DCE3D2);--hd:linear-gradient(120deg,#2B4A2C 0%,#4A2F17 100%);--card:rgba(255,255,255,.93);--ink:#3B2612;--muted:#6f6150;--line:#d9d3c4;--khaki:#B89A5A;--red:#C4262E;--green:#2F6B3F;--track:#e6e1d2;--sub:#d9c48f}
+:root[data-tema="api"]{--pg:radial-gradient(circle at 50% -10%,rgba(232,110,30,.38),transparent 55%),linear-gradient(180deg,#1b1009,#2a150a);--hd:linear-gradient(120deg,#7a2a0c,#d9631a);--card:rgba(46,30,20,.93);--ink:#f6e9d8;--muted:#c3ad92;--line:#5a4330;--khaki:#e0bf7a;--red:#ff6b5a;--green:#6cbf80;--track:#46321f;--sub:#ffe0b8}
+:root[data-tema="senja"]{--pg:linear-gradient(180deg,#FFF1DC 0%,#F8CFA6 35%,#E3A6B8 70%,#9D88B8 100%);--hd:linear-gradient(120deg,#5B3B7A,#D9703A);--card:rgba(255,255,255,.94);--ink:#3B2612;--muted:#6f6150;--line:#e2d2c4;--khaki:#B8863A;--red:#C4262E;--green:#2F6B3F;--track:#eadfd2;--sub:#ffe3c2}
+:root[data-tema="topo"]{--pg:repeating-radial-gradient(circle at 18% 22%,transparent 0 22px,rgba(47,107,63,.11) 22px 24px),repeating-radial-gradient(circle at 85% 75%,transparent 0 26px,rgba(74,47,23,.09) 26px 28px),linear-gradient(180deg,#EDF0E4,#E2E8D5);--hd:linear-gradient(120deg,#23402A,#3E5B2E);--card:rgba(255,255,255,.93);--ink:#2d2a1c;--muted:#66604d;--line:#d6d9c6;--khaki:#9a8444;--red:#C4262E;--green:#2F6B3F;--track:#e2e5d3;--sub:#d5e0b8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pg) fixed;color:var(--ink);font-family:"Nunito Sans",system-ui,sans-serif;line-height:1.5}
+header{background:var(--hd);color:#fff;padding:30px 16px 24px}
+header::after{content:'';display:block;height:12px;margin:24px -16px -24px;background:repeating-linear-gradient(135deg,#B89A5A 0 7px,#7d6232 7px 14px)}
+.wrap{max-width:980px;margin:0 auto}
+.site-nav{background:var(--card);border-bottom:1px solid var(--line)}
+.site-nav .wrap{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px}
+.site-nav a{color:var(--ink);font-weight:800;text-decoration:none;padding:7px 10px;border-radius:8px;font-size:.88rem}
+.site-nav a[aria-current="page"]{background:var(--green);color:#fff}
+.site-nav a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+h1{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:clamp(3rem,13vw,5.5rem);line-height:1;margin:0 0 6px;letter-spacing:1px}
+.sub{margin:0;color:var(--sub);font-size:.9rem}
+main{padding:24px 16px 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:20px}
+h2{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:1.2rem;margin:0 0 4px}
+.hint{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:.85rem;color:var(--muted);font-weight:800}
+.num{text-align:center}
+td.tot{font-weight:800;text-align:center}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{font:inherit;font-weight:800;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;background:var(--track);color:var(--ink)}
+.chip.on{background:var(--green);color:#fff}
+.chip:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.baro{display:grid;grid-template-columns:44px 1fr 64px;gap:10px;align-items:center;margin-bottom:14px}
+.rank{font-family:"Alfa Slab One",Georgia,serif;font-size:1.5rem;text-align:center;color:var(--khaki)}
+.baro.r1 .rank{color:var(--red)}
+.name{font-weight:800}
+.name small{font-weight:400;color:var(--muted);margin-left:6px}
+.track{position:relative;height:22px;background:var(--track);border-radius:11px;overflow:hidden;margin-top:4px}
+.fill{height:100%;border-radius:11px;transition:width .5s ease}
+.tick{position:absolute;top:0;bottom:0;width:1px;background:var(--card);opacity:.8}
+.val{font-weight:800;font-size:1.2rem;text-align:right}
+.scale{display:grid;grid-template-columns:44px 1fr 64px;gap:10px;font-size:.75rem;color:var(--muted)}
+.scale div:nth-child(2){display:flex;justify-content:space-between}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);margin-top:10px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+#status{font-size:.85rem;color:var(--muted);text-align:center}
+#status.err{color:var(--red);font-weight:800}
+.bars{display:flex;gap:6px;align-items:stretch;margin:8px 0 6px}
+.bcol{flex:1;min-width:0;text-align:center}
+.bval{font-weight:800;font-size:1.05rem}
+.bplot{position:relative;height:190px;margin:4px 0}
+.bbar{position:absolute;left:16%;width:68%;border-radius:6px;min-height:3px}
+.bbar.up{background:var(--green)}.bbar.dn{background:var(--red)}
+.bline{position:absolute;left:0;right:0;top:50%;border-top:2px dashed var(--muted);opacity:.7}
+.bname{font-size:.8rem;font-weight:800;overflow-wrap:anywhere}
+h3.lh{font-size:.95rem;margin:14px 0 8px}
+.log{list-style:none;margin:10px 0 0;padding:0;max-height:340px;overflow-y:auto}
+.log li{display:grid;grid-template-columns:78px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.lt{color:var(--muted);font-size:.8rem}
+.lp{font-weight:800;border-radius:8px;padding:2px 9px;color:#fff}
+.lp.up{background:var(--green)}.lp.dn{background:var(--red)}
+.bd{display:inline-block;font-size:.65rem;font-weight:800;color:#fff;border-radius:6px;padding:1px 5px;vertical-align:middle}.bd.b1{background:var(--green)}.bd.b2,.bd.b3{background:var(--khaki)}
+h3.kh{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:1.05rem;margin:16px 0 10px}.kh small{font-family:"Nunito Sans",system-ui,sans-serif;color:var(--muted);font-size:.8rem;margin-left:8px}
+.kr td{background:var(--track);font-weight:800;font-size:.85rem}
+@media (prefers-reduced-motion:reduce){.fill{transition:none}}
+@media (max-width:520px){.baro,.scale{grid-template-columns:32px 1fr 52px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>MSC I 2026</h1><p class="sub">Madaf Super Camp I 2026</p></div></header>
+<nav class="site-nav" aria-label="Navigasi utama"><div class="wrap"><a href="index.html" aria-current="page">Barometer</a><a href="lomba.html">Penilaian Lomba</a><a href="juri.html">Juri Adab</a><a href="piagam.html">Piagam</a></div></nav>
+<main><div class="wrap">
+<div class="card"><h2>Barometer peringkat</h2>
+<p class="hint" id="bhint"></p>
+<div id="baro"></div>
+<div class="legend"><span><i class="dot" style="background:var(--green)"></i>Juara umum sementara</span><span><i class="dot" style="background:var(--khaki)"></i>Peringkat 2 dan 3</span><span><i class="dot" style="background:var(--muted)"></i>Lainnya</span></div></div>
+<div class="card" id="adabCard" hidden><h2>Lomba Adab</h2>
+<p class="hint">Setiap regu mulai dari 400 poin. Poin bertambah atau berkurang sesuai indikator adab yang dicatat juri.</p>
+<div id="adab"></div></div>
+<div class="card"><h2>Rincian nilai</h2>
+<p class="hint">Pilih kelompok untuk melihat nilai tiap lomba.</p>
+<div class="chips" id="chips"></div>
+<div class="scroll"><table id="matrix"></table></div></div>
+<div class="card" id="temaBox" hidden><h2>Pilih tema latar</h2><p class="hint">Sebutkan nama tema yang Anda pilih. Pemilih ini hanya tampil di mode contoh.</p><div class="chips" id="tema"></div></div>
+<p id="status" role="status">Memuat data...</p>
+</div></main>
+<script>
+(function(){
+// Ganti teks di bawah dengan link CSV dari Google Sheets (Publikasikan ke web, format CSV).
+var CSV_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vQj1wYIQMU9WISaxgNaGYwFiWmvZ83jtRAcGr3FyDSLP5lIki3JQTxwvQlWRqOCVs-LbhofkqpiGLLE/pub?gid=900733110&single=true&output=csv';
+// Tempel URL Apps Script (berakhiran /exec) agar skor adab dan catatannya tampil live. Kosong = pakai kolom Adab dari CSV.
+var ADAB_API='https://script.google.com/macros/s/AKfycbyziV3TVJ6DFFjAezqyslQtNc_4oKitWpCWJBr5LeGYiNYKHO1q2VPgzddcJ0JRU9Lk/exec';
+// Regu putra (selain ini otomatis dianggap putri). Ubah di sini kalau nama regu berganti.
+var PUTRA=['Garuda','Serigala','Kuda Hitam'];
+function kat(n){n=n.toLowerCase();return PUTRA.some(function(p){return n.indexOf(p.toLowerCase())>=0})?'Putra':'Putri'}
+var AD=null,ADC=null,af='Semua';
+var EVERY=30000;
+var D=null,cur='Semua';
+var TEMA='hutan';
+var TN={hutan:'Hutan Pagi',api:'Api Unggun',senja:'Langit Senja',topo:'Peta Topografi'};
+function setTema(t){document.documentElement.setAttribute('data-tema',t);var b=document.getElementById('tema');b.innerHTML=Object.keys(TN).map(function(k){return'<button class="chip'+(k===t?' on':'')+'" data-t="'+k+'">'+TN[k]+'</button>'}).join('')}
+var qp=(location.search.match(/tema=(\w+)/)||[])[1];setTema(TN[qp]?qp:TEMA);
+var DEMO=['Kelompok,Kelompok 1,Kelompok 1,Kelompok 2,Kelompok 2','Regu,Upacara Pembukaan,Administrasi Regu,Pendirian Tenda,Yel-yel Kopasma','Regu Garuda,88,92,79,85','Regu Matahari,76,81,90,72','Regu Serigala,64,70,58,66','Regu Dahlia,91,87,84,93','Regu Kuda Hitam,55,60,62,49','Regu Sakura,73,68,77,80'].join('\n');
+
+var DEMOAD={ok:true,regu:['Regu Garuda','Regu Matahari','Regu Serigala','Regu Dahlia','Regu Kuda Hitam','Regu Sakura'],skor:{'Regu Garuda':412,'Regu Matahari':395,'Regu Serigala':388,'Regu Dahlia':405,'Regu Kuda Hitam':370,'Regu Sakura':401},
+log:[{w:'30/11 09.42',r:'Regu Kuda Hitam',i:'Pembina masuk dan membantu saat bendera merah',p:-25},{w:'30/11 09.30',r:'Regu Garuda',i:'Datang sebelum jamaah dalam keadaan lengkap',p:5},{w:'30/11 09.12',r:'Regu Serigala',i:'Tidak memakai ID card saat perlombaan (3 orang)',p:-9},{w:'30/11 08.55',r:'Regu Dahlia',i:'Menjaga kekompakan dengan mengumandangkan yel-yel',p:2},{w:'30/11 08.40',r:'Regu Matahari',i:'Terlambat berjamaah atau masbuk (per regu)',p:-3},{w:'30/11 08.20',r:'Regu Sakura',i:'5S (senyum salam sapa sopan santun) kepada juri adab',p:1}]};
+function drawAdab(){
+var X=AD||ADC;if(!X)return;
+var ac=document.getElementById('adabCard');ac.hidden=false;
+var sk=X.skor,dm=20;
+X.regu.forEach(function(r){dm=Math.max(dm,Math.abs((sk[r]===undefined?400:sk[r])-400))});dm=Math.ceil(dm/10)*10;
+var h='';
+['Putra','Putri'].forEach(function(k){var g=X.regu.filter(function(r){return kat(r)===k});if(!g.length)return;
+var val=function(r){return sk[r]===undefined?400:sk[r]};
+var any=g.some(function(r){return val(r)!==400});
+g=g.slice().sort(function(a,b){return val(b)-val(a)||a.localeCompare(b)});
+h+='<h3 class="kh">Adab Regu '+k+'</h3><div class="bars">'+g.map(function(r){var v=val(r),d=v-400,pc=Math.abs(d)/dm*50,rk=1+g.filter(function(o){return val(o)>v}).length;
+return'<div class="bcol"><div class="bval">'+fmt(v)+'</div><div class="bplot"><div class="bbar '+(d>=0?'up':'dn')+'" style="'+(d>=0?'bottom':'top')+':50%;height:'+pc+'%"></div><i class="bline"></i></div><div class="bname">'+esc(r.replace(/^Regu /,''))+(any&&rk<=3?'<br><span class="bd b'+rk+'">Juara '+rk+'</span>':'')+'</div></div>'}).join('')+'</div>'});
+h+='<p class="hint">Garis tengah adalah 400 poin awal. Batang hijau naik berarti poin bertambah, batang merah turun berarti poin berkurang. Juara adab putra dan putri dihitung sendiri dan tidak dijumlahkan ke poin juara umum.</p>';
+if(X===ADC){h+='<p class="hint">Catatan rinci per indikator akan tampil setelah Apps Script terhubung.</p>';document.getElementById('adab').innerHTML=h;return}
+h+='<h3 class="lh">Catatan adab terbaru</h3><div class="chips">'+['Semua'].concat(X.regu).map(function(x){return'<button class="chip'+(x===af?' on':'')+'" data-a="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'</div>';
+var L=(X.log||[]).filter(function(x){return af==='Semua'||x.r===af});
+h+=L.length?'<ul class="log">'+L.map(function(x){return'<li><span class="lt">'+esc(x.w)+'</span><span class="ln"><b>'+esc(x.r)+'</b> '+esc(x.i)+'</span><span class="lp '+(x.p>=0?'up':'dn')+'">'+(x.p>=0?'+':'\u2212')+fmt(Math.abs(x.p))+'</span></li>'}).join('')+'</ul>':'<p class="hint">Belum ada catatan.</p>';
+document.getElementById('adab').innerHTML=h}
+function loadAdab(){if(ADAB_API.indexOf('http')!==0)return;
+fetch(ADAB_API+(ADAB_API.indexOf('?')<0?'?':'&')+'publik=1&t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){if(d&&d.ok){AD=d;drawAdab()}}).catch(function(){})}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function num(s){var n=parseFloat(String(s).replace(',','.'));return isNaN(n)?null:n}
+function fmt(n){return(Math.round(n*10)/10).toString().replace('.',',')}
+function parse(t){var rows=[],r=[],c='',q=false,i,ch;for(i=0;i<t.length;i++){ch=t.charAt(i);
+if(q){if(ch==='"'){if(t.charAt(i+1)==='"'){c+='"';i++}else q=false}else c+=ch}
+else if(ch==='"')q=true;else if(ch===','){r.push(c);c=''}else if(ch==='\n'){r.push(c);rows.push(r);r=[];c=''}else if(ch!=='\r')c+=ch}
+if(c!==''||r.length){r.push(c);rows.push(r)}return rows}
+function build(rows){
+var keep=[];rows[1].forEach(function(x,i){if(i>0&&String(x).trim()!=='')keep.push(i)});
+rows=rows.map(function(r){return[r[0]].concat(keep.map(function(i){return r[i]}))});
+var gr=rows[0].slice(1),nm=rows[1].slice(1);
+var ai=-1;nm.forEach(function(x,i){if(ai<0&&x.toLowerCase().indexOf('adab')>=0)ai=i});
+var n=nm.length-(ai>=0?1:0);
+var teams=rows.slice(2).filter(function(r){return r[0]&&r[0].trim()}).map(function(r){
+var v=nm.map(function(_,i){return i===ai?null:num(r[i+1]===undefined?'':r[i+1])});
+var ad=null;if(ai>=0){var q=parseFloat(String(r[ai+1]).replace(',','.'));ad=isNaN(q)?null:q}
+var f=0;v.forEach(function(x){if(x!==null)f++});
+return{nama:r[0].trim(),k:kat(r[0].trim()),v:v,ad:ad,t:0,f:f,pts:[],rk:[],j:[0,0,0]}});
+var sel={Putra:0,Putri:0};
+['Putra','Putri'].forEach(function(k){var g=teams.filter(function(t){return t.k===k});
+nm.forEach(function(_,i){if(i===ai)return;
+if(!g.length||g.some(function(t){return t.v[i]===null}))return;
+sel[k]++;
+g.forEach(function(t){var rk=1+g.filter(function(o){return o.v[i]>t.v[i]}).length;var p=rk===1?5:rk===2?3:rk===3?1:0;t.rk[i]=rk;t.pts[i]=p;t.t+=p;if(rk<=3)t.j[rk-1]++})})});
+return{gr:gr,nm:nm,teams:teams,ai:ai,n:n,sel:sel}}
+function draw(){
+if(!D)return;
+var g=['Semua'];D.gr.forEach(function(x,i){if(i===D.ai)return;x=x.trim();if(x&&g.indexOf(x)<0)g.push(x)});
+if(g.indexOf(cur)<0)cur='Semua';
+document.getElementById('chips').innerHTML=g.map(function(x){return'<button class="chip'+(x===cur?' on':'')+'" data-g="'+esc(x)+'">'+esc(x)+'</button>'}).join('');
+var idx=[];D.nm.forEach(function(_,i){if(i===D.ai)return;if(cur==='Semua'||(D.gr[i]||'').trim()===cur)idx.push(i)});
+var h='<thead><tr><th>Regu</th>'+idx.map(function(i){return'<th class="num">'+esc(D.nm[i])+'</th>'}).join('')+'<th class="num">Total poin</th></tr></thead><tbody>';
+['Putra','Putri'].forEach(function(k){var g=D.teams.filter(function(t){return t.k===k});if(!g.length)return;h+='<tr class="kr"><td colspan="'+(idx.length+2)+'">Regu '+k+'</td></tr>';g.forEach(function(t){h+='<tr><td><b>'+esc(t.nama)+'</b></td>'+idx.map(function(i){return'<td class="num">'+(t.v[i]===null?'-':fmt(t.v[i]))+(t.rk[i]&&t.rk[i]<=3?' <span class="bd b'+t.rk[i]+'">J'+t.rk[i]+'</span>':'')+'</td>'}).join('')+'<td class="tot">'+fmt(t.t)+'</td></tr>'})});
+document.getElementById('matrix').innerHTML=h+'</tbody>';
+var cmp=function(a,b){return b.t-a.t||b.j[0]-a.j[0]||b.j[1]-a.j[1]||b.j[2]-a.j[2]||a.nama.localeCompare(b.nama)};
+var b='';
+['Putra','Putri'].forEach(function(k){var rk=D.teams.filter(function(t){return t.k===k}).sort(cmp);if(!rk.length)return;
+var mx=Math.max(5,rk[0].t);
+b+='<h3 class="kh">Regu '+k+'<small>terhitung '+D.sel[k]+' dari '+D.n+' lomba</small></h3>';
+rk.forEach(function(x,i){var c=i===0?'var(--green)':i<3?'var(--khaki)':'var(--muted)';
+b+='<div class="baro'+(i===0&&x.t>0?' r1':'')+'"><div class="rank">'+(i+1)+'</div><div><div class="name">'+esc(x.nama)+'<small>Juara 1: '+x.j[0]+' · Juara 2: '+x.j[1]+' · Juara 3: '+x.j[2]+'</small></div><div class="track" role="img" aria-label="'+x.t+' poin"><div class="fill" style="width:'+x.t/mx*100+'%;background:'+c+'"></div></div></div><div class="val">'+x.t+'</div></div>'})});
+document.getElementById('baro').innerHTML=b;
+document.getElementById('bhint').textContent='Putra dan putri dihitung terpisah, masing-masing punya juara 1, 2, dan 3. Di tiap lomba juara 1 mendapat 5 poin, juara 2 mendapat 3 poin, juara 3 mendapat 1 poin. Total poin menentukan juara umum. Lomba dihitung setelah semua regu di kategorinya memiliki nilai.';
+var ac=document.getElementById('adabCard');
+if(D.ai>=0){var sc={};D.teams.forEach(function(t){sc[t.nama]=t.ad===null?400:t.ad});ADC={ok:true,regu:D.teams.map(function(t){return t.nama}),skor:sc,log:[]}}else ADC=null;
+if(AD||ADC)drawAdab();else ac.hidden=true}
+function status(t,err){var s=document.getElementById('status');s.textContent=t;s.className=err?'err':''}
+function load(){
+if(CSV_URL.indexOf('http')!==0){D=build(parse(DEMO));document.getElementById('temaBox').hidden=false;AD=DEMOAD;draw();status('Mode contoh: link data belum diisi, nilai di atas hanya contoh.');return}
+fetch(CSV_URL+(CSV_URL.indexOf('?')<0?'?':'&')+'t='+Date.now(),{cache:'no-store'})
+.then(function(r){if(!r.ok)throw new Error(r.status);return r.text()})
+.then(function(t){var rows=parse(t);if(rows.length<3)throw new Error('format');D=build(rows);draw();
+var d=new Date();status('Diperbarui otomatis tiap 30 detik. Terakhir dimuat pukul '+String(d.getHours()).padStart(2,'0')+'.'+String(d.getMinutes()).padStart(2,'0')+'.')})
+.catch(function(){status(D?'Gagal memuat data terbaru, menampilkan data sebelumnya.':'Data belum bisa dimuat. Coba muat ulang halaman.',true)})}
+document.addEventListener('click',function(e){var d=e.target.dataset||{};if(d.a!==undefined){af=d.a;drawAdab()}if(d.g!==undefined){cur=d.g;draw()}if(d.t){setTema(d.t)}});
+load();setInterval(load,EVERY);loadAdab();setInterval(loadAdab,15000);
+})();
+</script>
+</body>
+</html>

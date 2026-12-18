@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penilaian Lomba - MSC I 2026</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Nunito+Sans:wght@400;600;800&display=swap">
+<style>
+:root{--pg:linear-gradient(180deg,#E9EDE1,#DCE3D2);--hd:linear-gradient(120deg,#2B4A2C,#4A2F17);--card:rgba(255,255,255,.95);--ink:#3B2612;--muted:#6f6150;--line:#d9d3c4;--green:#2F6B3F;--red:#C4262E;--track:#e6e1d2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pg) fixed;color:var(--ink);font-family:"Nunito Sans",system-ui,sans-serif;line-height:1.4;min-height:100vh}
+header{background:var(--hd);color:#fff;padding:20px 16px 18px}
+header::after{content:'';display:block;height:10px;margin:18px -16px -18px;background:repeating-linear-gradient(135deg,#B89A5A 0 7px,#7d6232 7px 14px)}
+.wrap{max-width:640px;margin:0 auto}
+.site-nav{background:var(--card);border-bottom:1px solid var(--line)}
+.site-nav .wrap{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px}
+.site-nav a{color:var(--ink);font-weight:800;text-decoration:none;padding:7px 10px;border-radius:8px;font-size:.88rem}
+.site-nav a[aria-current="page"]{background:var(--green);color:#fff}
+.site-nav a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+h1{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:2rem;margin:0}
+.sub{margin:2px 0 0;color:#d9c48f;font-size:.9rem}
+main{padding:20px 16px 90px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px}
+h2{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:1.1rem;margin:0 0 6px}
+h3{font-size:.95rem;margin:14px 0 8px}
+label{display:block;font-size:.9rem;font-weight:600;margin:12px 0 4px}
+label em{font-style:normal;color:var(--muted);font-weight:400}
+input,select{width:100%;font:inherit;font-size:1.05rem;padding:11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+input:disabled,select:disabled{background:#eee}
+.mut{color:var(--muted);font-size:.9rem;margin:2px 0}
+.lock{color:var(--red);font-weight:800}
+.btn{font:inherit;font-weight:800;border:0;border-radius:10px;padding:12px 16px;background:var(--green);color:#fff;cursor:pointer;margin-top:14px}
+.btn.alt{background:var(--track);color:var(--ink);margin-left:8px}
+.btn:disabled,.rg:disabled{opacity:.5}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;font-size:.85rem;cursor:pointer;padding:0}
+.rg{display:flex;width:100%;justify-content:space-between;align-items:center;font:inherit;font-size:1rem;text-align:left;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:14px;margin-bottom:8px;cursor:pointer}
+.rg span{font-size:.85rem;color:var(--muted)}
+.rg.ok{border-color:var(--green)}.rg.ok span{color:var(--green);font-weight:800}
+.tot{margin-top:14px;font-size:1.05rem}.tot b{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:1.8rem}
+.konf{border:2px solid var(--green)}
+#msg{color:var(--red);font-weight:800;text-align:center}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:616px;margin:0 auto;background:#2a2219;color:#fff;border-radius:12px;padding:12px 14px}
+#toast.err{background:var(--red)}
+#toast[hidden]{display:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #C4262E;outline-offset:2px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Penilaian Lomba</h1><p class="sub">MSC I 2026 · Madaf Super Camp I 2026</p></div></header>
+<nav class="site-nav" aria-label="Navigasi utama"><div class="wrap"><a href="index.html">Barometer</a><a href="lomba.html" aria-current="page">Penilaian Lomba</a><a href="juri.html">Juri Adab</a><a href="piagam.html">Piagam</a></div></nav>
+<main><div class="wrap">
+<p id="msg" role="alert">Memuat data...</p>
+<div id="pilih" class="card" hidden>
+<h2>Masuk sebagai juri</h2>
+<label for="sj">Nama juri</label><select id="sj"></select>
+<label for="sl">Mata lomba</label><select id="sl"></select>
+<button class="btn" id="mulai">Mulai menilai</button>
+</div>
+<div id="daftar" hidden></div>
+<div id="form" hidden></div>
+</div></main>
+<div id="toast" hidden role="status"></div>
+<script>
+(function(){
+// Tempel URL aplikasi web Apps Script (berakhiran /exec) di bawah ini.
+var API='https://script.google.com/macros/s/AKfycbyziV3TVJ6DFFjAezqyslQtNc_4oKitWpCWJBr5LeGYiNYKHO1q2VPgzddcJ0JRU9Lk/exec';
+// Regu putra (selain ini dianggap putri). Samakan dengan index.html.
+var PUTRA=['Garuda','Serigala','Kuda Hitam'];
+var S={d:null,map:{},juri:'',lomba:'',regu:'',busy:false,tm:null};
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function norm(s){return String(s).toLowerCase().replace(/\s+/g,' ').trim()}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}}
+function kat(n){n=norm(n);return PUTRA.some(function(p){return n.indexOf(norm(p))>=0})?'Putra':'Putri'}
+function fmt(n){return(Math.round(n*10)/10).toString().replace('.',',')}
+function toast(t,err){clearTimeout(S.tm);var e=$('toast');e.textContent=t;e.className=err?'err':'';e.hidden=false;S.tm=setTimeout(function(){e.hidden=true},err?6000:3500)}
+function show(id){['pilih','daftar','form'].forEach(function(x){$(x).hidden=x!==id})}
+function rub(){return S.d.rubrik.filter(function(r){return r.lomba===S.lomba})[0]}
+function jenis(r){return r.kriteria.length&&r.kriteria[0].m===null?'urutan':norm(r.lomba)==='sms'?'soal':'rubrik'}
+function skorLomba(){return(S.d.skor&&S.d.skor[S.lomba])||{}}
+function terkunci(){return(S.d.kunci||[]).some(function(k){return norm(k)===norm(S.lomba)})}
+function maks(r,j){if(j==='soal')return 100;var t=0;r.kriteria.forEach(function(k){t+=k.m});return t}
+function reguKat(k){return S.d.regu.filter(function(x){return kat(x)===k})}
+function setBusy(on){document.querySelectorAll('#form button,#daftar button').forEach(function(b){b.disabled=on})}
+
+function load(cb){
+fetch(API+'?aksi=juri&t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+if(!d.ok)throw new Error(d.error||'x');S.d=d;$('msg').textContent='';cb&&cb()})
+.catch(function(e){$('msg').textContent=e.message==='rubrik'?'Tab Rubrik belum ditemukan atau judul kolomnya belum sesuai.':'Tidak bisa memuat data. Periksa sinyal atau URL Apps Script, lalu muat ulang halaman.'})}
+
+function fillLomba(){$('sl').innerHTML=(S.map[$('sj').value]||[]).map(function(l){return'<option>'+esc(l)+'</option>'}).join('')}
+function initPilih(){
+var m={};S.d.rubrik.forEach(function(r){if(r.juri){(m[r.juri]=m[r.juri]||[]).push(r.lomba)}});
+S.map=m;var js=Object.keys(m).sort();
+if(!js.length){$('msg').textContent='Kolom Juri di tab Rubrik masih kosong.';return}
+$('sj').innerHTML=js.map(function(j){return'<option>'+esc(j)+'</option>'}).join('');
+var sv=ls('juri');if(js.indexOf(sv)>=0)$('sj').value=sv;
+fillLomba();var sl=ls('lomba');if(S.map[$('sj').value].indexOf(sl)>=0)$('sl').value=sl;
+if(S.d.masalah&&S.d.masalah.length)$('msg').textContent='Perhatian admin: nama lomba ini belum cocok dengan kolom tabel nilai: '+S.d.masalah.join(', ');
+show('pilih')}
+
+function daftar(){
+var r=rub(),j=jenis(r),sk=skorLomba(),kt=terkunci();
+var done=S.d.regu.filter(function(x){return sk[x]}).length;
+var h='<div class="card"><h2>'+esc(r.lomba)+'</h2><p class="mut">'+esc(r.kelompok)+' · Juri: '+esc(S.juri)+'</p>'+(r.catatan?'<p class="mut">'+esc(r.catatan)+'</p>':'')+(kt?'<p class="lock">Lomba ini sudah dikunci admin. Nilai tidak bisa diubah.</p>':'')+'</div>';
+h+='<div class="card"><h2>Regu</h2><p class="mut">'+done+' dari '+S.d.regu.length+' regu sudah dinilai</p>';
+if(j==='urutan'){
+h+=['Putra','Putri'].map(function(k){var g=reguKat(k);if(!g.length)return'';return'<h3>Regu '+k+'</h3>'+g.map(function(x){var s=sk[x];return'<div class="rg'+(s?' ok':'')+'"><b>'+esc(x)+'</b><span>'+(s?'Juara '+s.rincian[0].v:'Belum diisi')+'</span></div>'}).join('')}).join('');
+h+='<button class="btn" data-a="urut">'+(done?'Perbarui urutan juara':'Isi urutan juara')+'</button>';
+}else{
+['Putra','Putri'].forEach(function(k){var g=reguKat(k);if(!g.length)return;h+='<h3>Regu '+k+'</h3>'+g.map(function(x){var s=sk[x];return'<button class="rg'+(s?' ok':'')+'" data-r="'+esc(x)+'"><b>'+esc(x)+'</b><span>'+(s?'Total '+fmt(s.total):'Belum dinilai')+'</span></button>'}).join('')});
+}
+h+='</div><p style="text-align:center"><button class="link" data-a="ganti">Ganti juri atau lomba</button></p>';
+$('daftar').innerHTML=h;show('daftar')}
+
+function formRegu(x){
+S.regu=x;var r=rub(),j=jenis(r),s=skorLomba()[x],kt=terkunci(),pre=(s&&s.rincian)||[],dis=kt?' disabled':'';
+var h='<div class="card"><h2>'+esc(x)+'</h2><p class="mut">'+esc(r.lomba)+' · '+kat(x)+(s?' · nilai tersimpan '+fmt(s.total):'')+'</p>';
+if(j==='soal'){h+='<label>Jumlah soal benar <em>(0 sampai 10, tiap soal 10 poin)</em></label><input type="number" inputmode="numeric" min="0" max="10" step="1" data-i="0" value="'+(pre.length?pre[0].v/10:'')+'"'+dis+'>'}
+else r.kriteria.forEach(function(k,i){h+='<label>'+esc(k.n)+' <em>(maks '+k.m+')</em></label><input type="number" inputmode="decimal" min="0" max="'+k.m+'" step="0.5" data-i="'+i+'" value="'+(pre[i]?pre[i].v:'')+'"'+dis+'>'});
+h+='<div class="tot">Total <b id="tt">0</b> dari '+maks(r,j)+'</div>';
+h+='<button class="btn" id="cek"'+dis+'>'+(s?'Perbarui nilai':'Simpan nilai')+'</button><button class="btn alt" data-a="kembali">Kembali</button></div>';
+h+='<div id="konf" class="card konf" hidden></div>';
+$('form').innerHTML=h;show('form');hitung()}
+
+function vals(){
+var r=rub(),j=jenis(r),ok=true,v=[];
+document.querySelectorAll('#form input[data-i]').forEach(function(e){
+var t=e.value.replace(',','.'),n=parseFloat(t),mx=j==='soal'?10:r.kriteria[+e.dataset.i].m;
+if(t===''||isNaN(n)||n<0||n>mx){ok=false;v.push(null)}else v.push(n)});
+return{ok:ok,v:v}}
+function hitung(){var r=rub(),j=jenis(r),g=vals(),t=0;g.v.forEach(function(n){if(n!==null)t+=n});if(j==='soal')t*=10;if($('tt'))$('tt').textContent=fmt(t);return{t:t,ok:g.ok,v:g.v}}
+
+function konfirmasi(){
+var r=rub(),j=jenis(r),g=hitung();
+if(!g.ok){toast('Isi semua kolom dengan angka yang benar dan tidak melebihi nilai maksimal.',true);return}
+$('konf').innerHTML='<h2>Kirim nilai ini?</h2><p>Juri: <b>'+esc(S.juri)+'</b><br>Lomba: <b>'+esc(r.lomba)+'</b><br>Regu: <b>'+esc(S.regu)+'</b><br>Total: <b>'+fmt(g.t)+'</b></p><button class="btn" id="kirim">Ya, kirim</button><button class="btn alt" id="periksa">Periksa lagi</button>';
+$('konf').hidden=false;$('konf').scrollIntoView({behavior:'smooth',block:'center'})}
+
+function kirimRegu(){
+var r=rub(),j=jenis(r),g=hitung();
+var rin=g.v.map(function(n,i){return{n:j==='soal'?r.kriteria[0].n:r.kriteria[i].n,v:j==='soal'?n*10:n}});
+kirim([{regu:S.regu,total:g.t,rincian:rin}])}
+
+function kirim(items){
+if(S.busy)return;S.busy=true;setBusy(true);
+fetch(API,{method:'POST',body:JSON.stringify({aksi:'simpan_nilai',juri:S.juri,lomba:S.lomba,items:items})}).then(function(r){return r.json()})
+.then(function(d){if(!d.ok)throw new Error(d.error||'gagal');
+S.d.skor=S.d.skor||{};S.d.skor[S.lomba]=d.skor;toast('Nilai tersimpan.');S.busy=false;daftar()})
+.catch(function(e){
+var m={juri:'Nama juri tidak sesuai penugasan lomba ini.',kunci:'Lomba ini sudah dikunci admin.',kolom:'Kolom lomba tidak ditemukan di tabel nilai. Hubungi admin.',regu:'Nama regu tidak dikenali.',nilai:'Ada nilai di luar batas.'};
+toast(m[e.message]||'Tidak ada konfirmasi. Status dimuat ulang, cek dulu sebelum mengirim lagi.',true);
+S.busy=false;setBusy(false);load(function(){daftar()})})}
+
+function formUrut(){
+var r=rub(),sk=skorLomba(),dis=terkunci()?' disabled':'';
+var h='<div class="card"><h2>'+esc(r.lomba)+'</h2><p class="mut">Pilih juara tiap regu di kategorinya. Satu juara hanya untuk satu regu.</p>';
+['Putra','Putri'].forEach(function(k){var g=reguKat(k);if(!g.length)return;h+='<h3>Regu '+k+'</h3>';
+g.forEach(function(x){var pr=sk[x]&&sk[x].rincian&&sk[x].rincian[0]?sk[x].rincian[0].v:0;
+h+='<label>'+esc(x)+'</label><select data-u="'+esc(x)+'" data-k="'+k+'"'+dis+'><option value="">Pilih juara</option>'+g.map(function(_,i){return'<option value="'+(i+1)+'"'+(pr===i+1?' selected':'')+'>Juara '+(i+1)+'</option>'}).join('')+'</select>'})});
+h+='<button class="btn" id="cekU"'+dis+'>Simpan urutan juara</button><button class="btn alt" data-a="kembali">Kembali</button></div><div id="konf" class="card konf" hidden></div>';
+$('form').innerHTML=h;show('form')}
+
+function itemsUrut(){
+var items=[],ok=true,ring=[];
+['Putra','Putri'].forEach(function(k){var g=reguKat(k);if(!g.length)return;var pakai={};
+g.forEach(function(x){var e=document.querySelector('#form select[data-u="'+x.replace(/"/g,'\\"')+'"]'),p=e?parseInt(e.value,10):NaN;
+if(isNaN(p)||pakai[p])ok=false;else{pakai[p]=1;items.push({regu:x,total:g.length-p+1,rincian:[{n:'Peringkat',v:p}]});ring.push(k+' juara '+p+': '+x)}})});
+return{ok:ok,items:items,ring:ring}}
+function konfUrut(){
+var g=itemsUrut();
+if(!g.ok){toast('Pilih juara untuk semua regu, dan jangan ada juara yang dobel dalam satu kategori.',true);return}
+$('konf').innerHTML='<h2>Kirim urutan juara?</h2><p>Juri: <b>'+esc(S.juri)+'</b><br>Lomba: <b>'+esc(S.lomba)+'</b></p><p>'+g.ring.map(esc).join('<br>')+'</p><button class="btn" id="kirimU">Ya, kirim</button><button class="btn alt" id="periksa">Periksa lagi</button>';
+$('konf').hidden=false;$('konf').scrollIntoView({behavior:'smooth',block:'center'})}
+
+document.addEventListener('input',function(e){var t=e.target;if(t.dataset&&t.dataset.i!==undefined){var mx=parseFloat(t.max),n=parseFloat(t.value.replace(',','.'));if(!isNaN(n)&&n>mx)t.value=mx;if($('konf'))$('konf').hidden=true;hitung()}});
+document.addEventListener('change',function(e){if(e.target.id==='sj')fillLomba()});
+document.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;var d=t.dataset||{};
+if(t.id==='mulai'){S.juri=$('sj').value;S.lomba=$('sl').value;if(!S.juri||!S.lomba)return;ls('juri',S.juri);ls('lomba',S.lomba);$('msg').textContent='';load(function(){daftar()});return}
+if(d.r!==undefined){formRegu(d.r);return}
+if(d.a==='urut'){formUrut();return}
+if(d.a==='kembali'){daftar();return}
+if(d.a==='ganti'){initPilih();return}
+if(t.id==='cek'){konfirmasi();return}
+if(t.id==='cekU'){konfUrut();return}
+if(t.id==='periksa'){$('konf').hidden=true;return}
+if(t.id==='kirim'){kirimRegu();return}
+if(t.id==='kirimU'){var g=itemsUrut();if(g.ok)kirim(g.items);return}});
+
+if(API.indexOf('http')!==0){$('msg').textContent='URL Apps Script belum dipasang di file ini.'}
+else load(initPilih);
+})();
+</script>
+</body>
+</html>

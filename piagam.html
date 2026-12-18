@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cetak Piagam MSC I 2026</title>
+<style>
+:root{--cok:#3b1f0e;--emas:#b07d1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:Georgia,"Times New Roman",serif;background:#efe4c4;color:var(--cok)}
+.panel{max-width:560px;margin:0 auto;padding:16px}
+.site-nav{max-width:560px;margin:0 auto;padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap}
+.site-nav a{color:var(--cok);font: bold .88rem Arial,sans-serif;text-decoration:none;padding:8px 10px;border-radius:6px}
+.site-nav a[aria-current="page"]{background:var(--cok);color:#fff}
+.site-nav a:focus-visible{outline:3px solid var(--emas);outline-offset:2px}
+.panel h1{font-size:1.25rem;margin:.2rem 0 1rem}
+label{display:block;font-weight:bold;margin:.8rem 0 .3rem}
+input,select{width:100%;padding:.65rem;font:inherit;border:2px solid var(--emas);border-radius:6px;background:#fffaf0;color:var(--cok)}
+input{text-transform:uppercase;letter-spacing:.05em}
+.hint{font-size:.85rem;opacity:.8;margin-top:.25rem}
+button{margin-top:1rem;margin-right:.4rem;padding:.75rem 1.2rem;font:inherit;font-weight:bold;border:0;border-radius:6px;background:var(--cok);color:#fff;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+#pesan{color:#9b2a1a;min-height:1.2em;margin-top:.6rem}
+.kertas{display:block;width:min(100%,560px);height:auto;margin:12px auto;box-shadow:0 2px 12px #0004;background:#fff}
+@page{size:A4;margin:0}
+@media print{
+ body{background:#fff}
+ .panel{display:none}
+ .kertas{width:198.1mm;height:297mm;margin:0 auto;box-shadow:none;break-after:page}
+ .kertas:last-child{break-after:auto}
+}
+</style>
+</head>
+<body>
+<nav class="site-nav" aria-label="Navigasi utama"><a href="index.html">Barometer</a><a href="lomba.html">Penilaian Lomba</a><a href="juri.html">Juri Adab</a><a href="piagam.html" aria-current="page">Piagam</a></nav>
+<div class="panel">
+ <h1>Piagam Penghargaan MSC I 2026</h1>
+ <label for="nama">Nama kamu</label>
+ <input id="nama" maxlength="20" autocomplete="off" placeholder="KETIK NAMA">
+ <div class="hint"><span id="hitung">0</span>/20 huruf, otomatis huruf kapital</div>
+ <label for="regu">Regu</label>
+ <select id="regu"><option value="">Memuat daftar regu...</option></select>
+ <button id="tampil" disabled>Tampilkan sertifikat</button>
+ <button id="cetak" disabled>Cetak atau simpan PDF</button>
+ <div id="pesan"></div>
+</div>
+<div id="hasil"></div>
+
+<script>
+// ===== PENGATURAN: ganti link CSV di bawah ini bila spreadsheet berubah =====
+const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQj1wYIQMU9WISaxgNaGYwFiWmvZ83jtRAcGr3FyDSLP5lIki3JQTxwvQlWRqOCVs-LbhofkqpiGLLE/pub?gid=900733110&single=true&output=csv";
+const TTD = { kepala: "ABD. ROHMAN S.Pd.I", ketua: "ZAM ZAM NUR BADRUT TAMAM" };
+const PREDIKAT = {   // predikat per regu: TINGGI, BAIK, atau CUKUP
+  "Regu Garuda": "TINGGI", "Regu Matahari": "TINGGI",
+  "Regu Kuda Hitam": "BAIK", "Regu Sakura": "BAIK",
+  "Regu Serigala": "CUKUP", "Regu Dahlia": "CUKUP"
+};
+const PREDIKAT_LAIN = "CUKUP";   // untuk regu yang tidak tercantum di atas
+// Regu putra (selain ini dianggap putri). Samakan dengan PUTRA di index.html
+const PUTRA = ["Garuda","Serigala","Kuda Hitam"];
+const kat = n => PUTRA.some(p=>n.toLowerCase().indexOf(p.toLowerCase())>=0) ? "Putra" : "Putri";
+// Posisi isian halaman depan: [kiri, atas, lebar, tinggi] dalam persen
+const POS = {
+  nama:[44.9,52.1,46.4,2.6], regu:[44.9,56.3,46.4,2.6], predikat:[19.5,75.1,61.3,2.0],
+  kepala:[9.8,81.0,36.9,2.0], ketua:[53.2,81.0,37.6,2.0]
+};
+// =============================================================================
+const $ = id => document.getElementById(id);
+const FONT = 'Georgia,"Times New Roman","Liberation Serif",serif', S = 2;
+let DATA = [], KOLOM = [], GAMBAR = null;
+
+function parseCSV(t){
+  const rows=[];let r=[],c="",q=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){ if(ch=='"'){ if(t[i+1]=='"'){c+='"';i++} else q=false } else c+=ch }
+    else if(ch=='"') q=true;
+    else if(ch==','){r.push(c);c=""}
+    else if(ch=='\n'||ch=='\r'){ if(ch=='\r'&&t[i+1]=='\n')i++; r.push(c);c="";if(r.some(x=>x.trim()))rows.push(r);r=[] }
+    else c+=ch;
+  }
+  if(c||r.length){r.push(c);if(r.some(x=>x.trim()))rows.push(r)}
+  return rows;
+}
+function olah(teks){
+  const rows=parseCSV(teks);
+  const h=rows.findIndex(r=>/^regu$/i.test((r[0]||"").trim()));
+  if(h<0) throw new Error("Judul Regu tidak ditemukan");
+  const nama=rows[h].map(x=>x.trim()), grup=h>0?rows[h-1].map(x=>x.trim()):[];
+  const idx=nama.map((x,i)=>i).filter(i=>i>0&&nama[i]);
+  const iAdab=idx.find(i=>/adab/i.test(nama[i]));
+  const kol=idx.filter(i=>i!==iAdab);
+  KOLOM=kol.map(i=>({nama:nama[i],grup:(grup[i]||"").replace(/^giat\s+/i,"Giat ")}));
+  const num=v=>{const t=String(v==null?"":v).trim().replace(",",".");return t===""||isNaN(t)?null:parseFloat(t)};
+  DATA=rows.slice(h+1).filter(r=>r[0]&&r[0].trim()).map(r=>{
+    const nilai=kol.map(i=>num(r[i]));
+    return {regu:r[0].trim(),k:kat(r[0].trim()),nilai,adab:iAdab>=0?num(r[iAdab]):undefined,total:nilai.reduce((a,v)=>a+(v||0),0)};
+  });
+}
+function predikatRegu(n){
+  const k=s=>s.toLowerCase().replace(/^regu\s+/,'').trim();
+  for(const x in PREDIKAT) if(k(x)===k(n)) return PREDIKAT[x];
+  return PREDIKAT_LAIN;
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+const muat = src => new Promise((ok,err)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>err(new Error(src+" tidak ditemukan"));i.src=src});
+// Teks digambar ke kanvas dan dikecilkan otomatis agar selalu muat di lebarnya
+function teks(g,t,x,y,maxW,fs,o={}){
+  const {w="bold",st="normal",ls=0,color="#3b1f0e",align="center"}=o;
+  let size=fs;
+  const set=()=>{g.font=`${st} ${w} ${size}px ${FONT}`};
+  const lebar=()=>{set();return g.measureText(t).width+ls*size*(t.length-1)};
+  while(lebar()>maxW&&size>8)size-=.5;
+  set();g.fillStyle=color;g.textBaseline="alphabetic";
+  if(ls){let px=x-lebar()/2;g.textAlign="left";for(const ch of t){g.fillText(ch,px,y);px+=g.measureText(ch).width+ls*size}}
+  else{g.textAlign=align;g.fillText(t,x,y)}
+}
+function kanvas(img){
+  const c=document.createElement("canvas");c.width=img.naturalWidth*S;c.height=img.naturalHeight*S;c.className="kertas";
+  const g=c.getContext("2d");g.scale(S,S);g.drawImage(img,0,0);return [c,g,img.naturalWidth,img.naturalHeight];
+}
+function depan(img,nama,d){
+  const [c,g,W,H]=kanvas(img);
+  const isi=(p,t,fs,o={},off=.2)=>{if(!t)return;const x=p[0]*W/100,y=p[1]*H/100,w=p[2]*W/100,h=p[3]*H/100;teks(g,t,x+w/2,y+h-fs*off,w-16,fs,o)};
+  isi(POS.nama,nama,30);isi(POS.regu,d.regu,30);
+  isi(POS.predikat,predikatRegu(d.regu),26,{ls:.25,color:"#8a2a12"},.38);
+  isi(POS.kepala,TTD.kepala,21);isi(POS.ketua,TTD.ketua,21);
+  return c;
+}
+// Juara per kegiatan, sama dengan barometer: dihitung per kategori (putra/putri), nilai sama = juara sama (1,1,3),
+// hanya bila semua regu sekategori sudah punya nilai. Nilai 0 tidak diberi juara.
+const juaraKe=(i,v,k)=>{
+  const g=DATA.filter(x=>x.k===k);
+  if(v==null||v<=0||g.some(x=>x.nilai[i]==null))return 0;
+  const r=1+g.filter(o=>o.nilai[i]>v).length;return r<=3?r:0};
+function belakang(img,d){
+  const [c,g,W]=kanvas(img);
+  const f=v=>v==null?"–":(Number.isInteger(v)?String(v):v.toFixed(1));
+  teks(g,"HASIL PENILAIAN",W/2,445,700,38,{ls:.06});
+  teks(g,d.regu,W/2,486,700,25,{w:"normal",st:"italic"});
+  const blok=[];
+  KOLOM.forEach((k,i)=>{let b=blok[blok.length-1];if(!b||b.nama!==k.grup){b={nama:k.grup,it:[]};blok.push(b)}b.it.push([k.nama,d.nilai[i],0,juaraKe(i,d.nilai[i],d.k)])});
+  const lis=blok.map(b=>({n:b.it.length+(b.nama?1:0),it:[...(b.nama?[[b.nama,null,1]]:[]),...b.it]}));
+  const tot=lis.reduce((a,b)=>a+b.n,0);
+  let acc=0,best=lis.length,bd=1e9;
+  lis.forEach((b,i)=>{acc+=b.n;if(i<lis.length-1&&Math.abs(acc-tot/2)<bd){bd=Math.abs(acc-tot/2);best=i+1}});
+  const kiri=lis.slice(0,best).flatMap(b=>b.it), kanan=lis.slice(best).flatMap(b=>b.it);
+  if(d.adab!==undefined)kanan.push(["Penilaian Adab",null,1],["Adab",d.adab]);
+  const RH=Math.min(29.5,590/Math.max(kiri.length,kanan.length)), CW=410;
+  const kolom=(items,x0)=>items.forEach((it,i)=>{
+    const y=505+i*RH, by=y+RH/2+6;
+    if(it[2]){
+      g.fillStyle="#3b1f0e";g.beginPath();g.roundRect?g.roundRect(x0,y+2,CW,RH-4,6):g.rect(x0,y+2,CW,RH-4);g.fill();
+      teks(g,it[0],x0+10,by,CW-20,18.5,{align:"left",color:"#fbf1d2"});
+    }else{
+      teks(g,it[0],x0+4,by,CW-150,18.5,{align:"left",w:"normal"});
+      if(it[3])teks(g,"Juara "+it[3],x0+CW-70,by,66,16,{align:"right",color:"#9a5b00"});
+      teks(g,f(it[1]),x0+CW-4,by,60,19,{align:"right"});
+      g.strokeStyle="#d9b866";g.lineWidth=1;g.setLineDash([2,3]);g.beginPath();g.moveTo(x0,y+RH-2);g.lineTo(x0+CW,y+RH-2);g.stroke();g.setLineDash([]);
+    }
+  });
+  kolom(kiri,78);kolom(kanan,536);
+  return c;
+}
+async function tampil(){
+  const nama=$("nama").value.trim().toUpperCase();
+  const d=DATA.find(x=>x.regu===$("regu").value);
+  if(!nama){$("pesan").textContent="Ketik nama dulu.";return}
+  if(!d){$("pesan").textContent="Pilih regu dulu.";return}
+  $("pesan").textContent="";
+  try{
+    if(!GAMBAR)GAMBAR=await Promise.all([muat("piagam-depan.png"),muat("piagam-belakang.png")]);
+    if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    $("hasil").replaceChildren(depan(GAMBAR[0],nama,d),belakang(GAMBAR[1],d));
+    $("cetak").disabled=false;
+    $("hasil").scrollIntoView({behavior:"smooth"});
+  }catch(e){$("pesan").textContent="Gagal membuat sertifikat: "+e.message}
+}
+$("nama").addEventListener("input",e=>{
+  e.target.value=e.target.value.toUpperCase().slice(0,20);
+  $("hitung").textContent=e.target.value.length;
+});
+$("tampil").onclick=tampil;
+$("cetak").onclick=()=>window.print();
+(async()=>{
+  try{
+    const t=CSV_URL?await (await fetch(CSV_URL)).text():CONTOH;
+    olah(t);
+    $("regu").innerHTML='<option value="">Pilih regu</option>'+DATA.map(d=>`<option>${esc(d.regu)}</option>`).join("");
+    $("tampil").disabled=false;
+  }catch(e){$("regu").innerHTML='<option value="">Gagal memuat daftar regu</option>';$("pesan").textContent="Data nilai gagal dimuat. Cek CSV_URL."}
+})();
+</script>
+</body>
+</html>
